@@ -12,7 +12,7 @@ Alleen `index.html`: Kadaster/PDOK-achtergrond, publieke EHHV-marker en de 15-km
 2. Onder **Build and deployment**, kies **Deploy from a branch**.
 3. Kies branch **main**, folder **/(root)** en klik **Save**.
 4. De standaard URL wordt `https://rdevries1965.github.io/thermal_hotspot_pages/`. Controleer eerst of de kaart goed opent.
-5. Voeg vervolgens in de Pages-instellingen `thermal-hotspot.rdevries.info` als **Custom domain** toe.
+5. Het `CNAME`-bestand met `thermal-hotspot.rdevries.info` is al opgenomen in deze repository. Controleer in de Pages-instellingen dat dit als **Custom domain** verschijnt; zo niet, vul de hostnaam daar alsnog in en sla hem op.
 6. Voeg in **STRATO DNS** uitsluitend het CNAME-record voor host `thermal-hotspot` toe met doel `rdevries1965.github.io`. Raak NS/MX of andere bestaande webapp-records niet aan.
 7. Controleer het GitHub Pages DNS-statusscherm, geldige TLS-certificaat en schakel **Enforce HTTPS** in. Daarna controleer de kaart op desktop en Android.
 
