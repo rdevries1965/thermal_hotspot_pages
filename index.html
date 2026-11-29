@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Thermal Hotspot — EHHV</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#101b28;color:#f5f8fd;font:15px system-ui,Arial,sans-serif}
+    header{padding:18px 22px;background:#1a2c3e;border-bottom:1px solid #37516b}h1{font-size:23px;margin:0 0 8px}p{line-height:1.55;margin:5px 0}
+    .warning{font-size:12px;color:#ffdfa7;letter-spacing:.3px;font-weight:650}
+    .layout{display:grid;grid-template-columns:1fr 320px;min-height:calc(100vh - 128px)}
+    #map{height:calc(100vh - 128px);min-height:440px;background:#263a4d}
+    aside{padding:22px;border-left:1px solid #37516b;background:#152536}
+    h2{font-size:16px;margin-top:0}.hint{color:#bdcedf;font-size:13px}
+    .state{padding:14px;border:1px solid #637990;border-radius:8px;margin-top:20px;line-height:1.6}
+    a{color:#8ed6ff}
+    footer{font-size:11px;color:#b1bfce;margin-top:20px;line-height:1.5}
+    @media(max-width:850px){.layout{grid-template-columns:1fr}#map{height:55vh;min-height:340px}aside{border-left:0;border-top:1px solid #37516b}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Thermal Hotspot — Hilversum (EHHV)</h1>
+  <p class="warning">OPENBARE VOORVERTONING · GEEN VLUCHTGEGEVENS · NIET VOOR NAVIGATIE</p>
+  <p>Experimenteel onderzoek naar herhaalde klimcirkelobservaties. Deze openbare voorvertoning bevat nog geen GoZC-clusterlocaties.</p>
+</header>
+<div class="layout">
+  <div id="map" role="application" aria-label="Topografische kaart rond vliegveld Hilversum"></div>
+  <aside>
+    <h2>Fase 3a — kaartplatform</h2>
+    <p class="hint">De kaart toont uitsluitend de openbare topografie en het onderzoeksgebied (straal 15 km rond EHHV). Er zijn bewust geen individuele vluchten, vliegergegevens, GPS-sporen, thermiekclusters of gerichte hotspotadviezen gepubliceerd.</p>
+    <div class="state" role="status"><strong>Dataset: niet openbaar vrijgegeven</strong><p>De oorspronkelijke 9.419 IGC's, detectoruitkomsten en 113 private observatieclusters blijven buiten deze website. Een privacy-goedgekeurde aggregaatlaag volgt alleen na afzonderlijke releasecontrole.</p></div>
+    <footer>Onderzoeksgebied ≠ operationele thermieknavigatie. Kadaster / PDOK BRT Achtergrondkaart, CC BY 4.0. GitHub Pages maakt gepubliceerde inhoud openbaar; deze voorvertoning is geen beveiligde webapp.</footer>
+  </aside>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const centre=[52.1919,5.1469];
+const map=L.map("map").setView(centre,11);
+const attribution='&copy; <a href="https://www.kadaster.nl/">Kadaster</a> / PDOK, BRT Achtergrondkaart (CC BY 4.0)';
+const base=L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{attribution,maxNativeZoom:18,maxZoom:18}).addTo(map);
+const alt=L.tileLayer('https://service.pdok.nl/kadaster/brt-achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{attribution,maxNativeZoom:18,maxZoom:18});
+L.control.layers({'PDOK topografie':base,'PDOK alternatief':alt}).addTo(map);
+L.circle(centre,{radius:15000,color:'#f0c77c',dashArray:'6 5',weight:2,fill:false}).addTo(map);
+L.marker(centre).addTo(map).bindPopup('Vliegveld Hilversum — EHHV');
+</script>
+</body>
+</html>
