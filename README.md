@@ -2,9 +2,13 @@
 
 Deze repository is **uitsluitend** bedoeld voor de openbare, statische website van het Thermal Hotspot-project rond EHHV. Broncode, IGC-bestanden, vliegidentiteiten, routes en exacte privé-hotspotcoördinaten staan **niet** in deze repository.
 
-## Wat staat er nu online na activering van GitHub Pages?
+## Huidige openbare website — onderzoeksdashboard fase 4e (30 november 2026)
 
-Alleen `index.html`: Kadaster/PDOK-achtergrond, publieke EHHV-marker en de 15-km-onderzoeksradius. **Geen** 113 private GoZC-clusters, geen werkelijk gedetecteerde thermiekbronlocaties, geen navigatieadvies.
+De openbare `index.html` toont de Kadaster/PDOK-kaart rond EHHV, de 15-km-studiecirkel en uitsluitend **globale, niet-geografische cohortcijfers** uit fasen 4c/4d: historische IGC-aantallen, detector-A-episodetotalen, totaal aantal privékaartclusters en een histogram zonder cluster-ID's of coördinaten. Het is geen voorspelling van thermiekkans en niet voor navigatie.
+
+De echte interactieve fase-4e-clusterkaart met filters voor episodes, verschillende vluchten en vliegdagen is **niet** op GitHub Pages gepubliceerd. De publieke site verwijst naar de GitHub Actions-run met de tijdelijke privépreview. Toegang tot dit artifact vereist autorisatie voor de privé-repository; de HTML moet lokaal worden uitgepakt en geopend. De link vervalt bij het verstrijken van de artifact-retentie.
+
+**Geen** private GoZC-clustercoördinaten, individuele IGC-bestanden, vlieg-/pilootidentificaties, datums of exacte routes mogen aan deze openbare repository worden toegevoegd. Een noindex-tag schermt de publieke site niet af. [Private bronrepository](https://github.com/rdevries1965/thermal_hotspot) en [Draft PR #5](https://github.com/rdevries1965/thermal_hotspot/pull/5) blijven gescheiden van publieke hosting.
 
 ## GitHub Pages activeren
 
