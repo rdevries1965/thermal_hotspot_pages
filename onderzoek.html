@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Thermal Hotspot: onderzoeksstatus en geaggregeerde resultaten rond Hilversum (EHHV). Geen privé-vluchtgegevens of thermiekbronlocaties.">
+  <title>Thermal Hotspot — onderzoeksdashboard EHHV</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{color-scheme:dark;--bg:#101b28;--panel:#17293b;--panel2:#1d3348;--edge:#37536c;--text:#f2f6fc;--muted:#bad0e0;--accent:#f0c77c;--teal:#7fcfb9}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+    header{padding:21px clamp(16px,3vw,34px);background:#192d3f;border-bottom:1px solid var(--edge)}
+    .topline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    h1{font-size:clamp(23px,3vw,29px);line-height:1.2;margin:0;font-weight:700;letter-spacing:-.4px}
+    .version{font-size:12px;border:1px solid #6c94a9;color:#cee4ee;border-radius:20px;padding:4px 10px}
+    .warning{margin:12px 0 7px;font-size:12px;color:#ffe0a6;font-weight:700;letter-spacing:.3px}
+    p{margin:7px 0;line-height:1.55}
+    a{color:#9edbff}
+    a:focus-visible,button:focus-visible{outline:2px solid #ffe6a9;outline-offset:3px}
+    .intro{color:#d0dfeb;max-width:980px}
+    .numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:15px clamp(16px,3vw,34px);background:#132437;border-bottom:1px solid var(--edge)}
+    .metric{background:var(--panel2);border:1px solid var(--edge);border-radius:11px;padding:13px 15px}
+    .metric .value{display:block;font-size:clamp(22px,3vw,29px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+    .metric small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);min-height:510px}
+    .map-panel{position:relative;min-width:0;background:#20384e}
+    #map{height:100%;min-height:550px;background:#253c4f}
+    .map-label{position:absolute;z-index:500;bottom:15px;left:15px;right:15px;max-width:540px;background:rgba(17,30,44,.95);border:1px solid #58758d;border-radius:9px;padding:10px 12px;font-size:12px;pointer-events:none}
+    .side{background:var(--panel);border-left:1px solid var(--edge);padding:20px;display:flex;flex-direction:column;gap:16px}
+    h2{font-size:17px;margin:0 0 8px;line-height:1.3}
+    h3{font-size:14px;margin:0 0 8px}
+    .muted{color:var(--muted);font-size:13px}
+    .module{background:#1b3045;border:1px solid #415d73;border-radius:10px;padding:15px}
+    .link-card{display:block;border:1px solid #86aabb;border-radius:9px;background:#29455c;color:#fff;text-decoration:none;padding:11px 13px;font-weight:650;margin-top:11px}
+    .link-card:hover,.link-card:focus-visible{background:#365b76}
+    .explain{margin-top:7px;color:var(--muted);font-size:12px}
+    .status{color:#ffdca2;font-weight:650}
+    .divider{height:1px;background:#3e586c;margin:12px 0}
+    .analysis{padding:21px clamp(16px,3vw,34px) 25px;max-width:1200px;margin:0 auto}
+    .analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+    .analysis-card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:18px}
+    .bar-row{display:grid;grid-template-columns:86px minmax(0,1fr) 40px;align-items:center;gap:10px;margin:10px 0;font-size:12px}
+    .bar-row .bar{background:#2c4a60;height:13px;border-radius:5px;overflow:hidden}
+    .bar-row .fill{display:block;height:100%;background:#75b9ad;border-radius:5px}
+    .bar-row strong{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+    .note{font-size:12px;color:#bad0e0;margin-top:12px}
+    .foot{font-size:12px;color:#b1c2d0;padding:16px clamp(16px,3vw,34px);border-top:1px solid var(--edge);background:#152638}
+    .foot a{white-space:nowrap}
+    @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}#map{height:47vh;min-height:335px}.side{border-left:0;border-top:1px solid var(--edge);display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.numbers{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-grid,.side{grid-template-columns:1fr}.side{padding:15px}.analysis-card{padding:15px}.bar-row{grid-template-columns:78px minmax(0,1fr) 32px}.map-label{font-size:11px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="topline">
+    <h1>Thermal Hotspot — Hilversum (EHHV)</h1>
+    <span class="version">Onderzoeksupdate 4e · openbare kaart</span>
+  </div>
+  <p class="warning">EXPERIMENTEEL ONDERZOEK · OPENBARE VOORVERTONING · NIET VOOR NAVIGATIE</p>
+  <p class="intro">Onderzoek naar terugkerende waarnemingen van cirkelende, stijgende zweefvliegtuigen. Deze onderzoekspagina toont het onderzoeksgebied en cohortstatistieken. De geaggregeerde clusterkaart is openbaar vrijgegeven; individuele vluchtgegevens blijven privé.</p>
+</header>
+
+<section class="numbers" aria-label="Historische dataset in totalen">
+  <div class="metric"><span class="value">9.419</span><small>Gecontroleerde IGC-bestanden, 2024–2026</small></div>
+  <div class="metric"><span class="value">1.478</span><small>Door detector A herkende episodes</small></div>
+  <div class="metric"><span class="value">113</span><small>Geaggregeerde observatieclusters</small></div>
+  <div class="metric"><span class="value">1.327</span><small>Episodes opgenomen in de clusterkaart</small></div>
+</section>
+
+<div class="layout">
+  <div class="map-panel">
+    <div id="map" role="application" aria-label="Openbare topografische kaart rond Hilversum met alleen de onderzoeksradius"></div>
+    <div class="map-label">De cirkel markeert het onderzoeksgebied binnen 15 km van EHHV. De interactieve clusterkaart staat op de startpagina. Individuele vluchten worden niet gepubliceerd.</div>
+  </div>
+  <aside class="side" aria-label="Onderzoeksstatus en clusterkaart">
+    <section class="module">
+      <h2>Fase 4e — openbare kaart met filters</h2>
+      <p class="muted">De nieuwe kaart kan clusters combineren op een minimum aantal thermiekepisodes, verschillende vluchten, verschillende vliegdagen en gemiddelde stijgsnelheid.</p>
+      <a class="link-card" href="index.html">Open de interactieve clusterkaart</a>
+      <p class="explain">De kaart werkt rechtstreeks in de browser, zonder account, download of aparte webservice.</p>
+      <p class="status">Openbaar vrijgegeven aggregaten · experimenteel · niet voor navigatie</p>
+    </section>
+    <section class="module">
+      <h2>Wetenschappelijke status</h2>
+      <p>Het systeem detecteert historische klimcirkelwaarnemingen, niet de locatie van vaste thermiekbronnen.</p>
+      <p class="muted">Nog niet afzonderlijk gevalideerd: hoogte-/tijdafhankelijke winddrift, vliegdichtheid per gebied, onafhankelijke piloten en de voorspelling van thermiekkans.</p>
+      <div class="divider"></div>
+      <h3>Fase 4d — vliegactiviteit</h3>
+      <p class="muted">De historische analyse bevat geen geografisch gematchte vliegafstand of vliegtijd voor vluchten zonder detectie. Een betrouwbare correctie voor hoe vaak over een gebied wordt gevlogen, kan daarom nog niet worden berekend.</p>
+    </section>
+  </aside>
+</div>
+
+<section class="analysis" aria-label="Niet-geografische onderzoeksresultaten">
+  <h2>Resultaten fase 4c — ondersteuning door herhaalde waarnemingen</h2>
+  <p class="muted">Alleen cohortbrede, niet-geografische tellingen. De grafiek toont hoeveel geaggregeerde clusters een bepaald aantal gedetecteerde episodes bevatten, zonder clusternummers of locaties te onthullen.</p>
+  <div class="analysis-grid">
+    <div class="analysis-card">
+      <h3>Aantal episodes per observatiecluster</h3>
+      <div class="bar-row"><span>3–4 episodes</span><span class="bar"><span class="fill" style="width:67.4%"></span></span><strong>29</strong></div>
+      <div class="bar-row"><span>5–9 episodes</span><span class="bar"><span class="fill" style="width:100%"></span></span><strong>43</strong></div>
+      <div class="bar-row"><span>10–19 episodes</span><span class="bar"><span class="fill" style="width:48.8%"></span></span><strong>21</strong></div>
+      <div class="bar-row"><span>20+ episodes</span><span class="bar"><span class="fill" style="width:46.5%"></span></span><strong>20</strong></div>
+      <p class="note">20 van de 113 clusters bevatten samen 673 van de 1.327 kaart-episodes (50,7%). Dit is waarnemingsconcentratie, geen gecorrigeerde thermiekfrequentie.</p>
+    </div>
+    <div class="analysis-card">
+      <h3>Ondersteuning van de 113 clusters</h3>
+      <p><strong>7</strong> verschillende vluchten per cluster (mediaan)</p>
+      <p><strong>6</strong> verschillende vliegdagen per cluster (mediaan)</p>
+      <p><strong>0,96 m/s</strong> mediaan van de clustergemiddelde stijgsnelheden</p>
+      <div class="divider"></div>
+      <p class="muted">Meerdere vluchten kunnen door dezelfde piloot zijn uitgevoerd. De 113 clusters voldoen aan de vooraf ingestelde kaartselectie van minimaal drie verschillende vluchten én drie vliegdagen. Deze ondergrens is geen bewijs van statistische betrouwbaarheid.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  Onderzoeksbasis: EHHV/GoZC, 2024–2026. Detector A ongewijzigd; detector B experimenteel. Geen operationeel gebruik of garantie op thermiek. Kadaster / PDOK BRT Achtergrondkaart (CC BY 4.0).
+  Websitecode: <a href="https://github.com/rdevries1965/thermal_hotspot_pages" rel="noopener noreferrer">thermal_hotspot_pages</a>.
+  Individuele vluchtgegevens en bronanalyse uitsluitend voor bevoegden.
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const centre=[52.1919,5.1469]; // Public EHHV study-area marker only, NOT a hotspot
+const map=L.map("map").setView(centre,11);
+const attribution='&copy; <a href="https://www.kadaster.nl/">Kadaster</a> / PDOK, BRT Achtergrondkaart (CC BY 4.0)';
+const base=L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{attribution,maxNativeZoom:18,maxZoom:18}).addTo(map);
+const alt=L.tileLayer('https://service.pdok.nl/kadaster/brt-achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png',{attribution,maxNativeZoom:18,maxZoom:18});
+const grey=L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png',{attribution,maxNativeZoom:18,maxZoom:18});
+L.control.layers({'PDOK topografie':base,'PDOK alternatief':alt,'PDOK grijs':grey}).addTo(map);
+L.circle(centre,{radius:15000,color:'#f0c77c',dashArray:'6 5',weight:2,fill:false}).addTo(map);
+L.marker(centre).addTo(map).bindPopup('Vliegveld Hilversum — EHHV (openbaar bekend veld)');
+</script>
+</body>
+</html>
