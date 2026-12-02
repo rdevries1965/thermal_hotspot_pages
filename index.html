@@ -36,6 +36,16 @@
     .selection-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;color:#cad9e8;font-size:12px;line-height:1.5}
     .selection-strip progress{accent-color:#7fcfb9;width:110px;height:12px}
     .selection-strip strong{color:#fff;font-variant-numeric:tabular-nums}
+    .wind-panel{background:#1b2b3d;border-top:1px solid #344456;padding:10px 20px;color:#cad9e8}
+    .wind-panel summary{cursor:pointer;font-weight:650;color:#d9e8f4}
+    .wind-inputs{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0 7px}
+    .wind-inputs label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+    .wind-inputs input[type=number]{background:#263c52;color:white;border:1px solid #597088;border-radius:6px;padding:8px;width:115px;font:inherit}
+    .wind-inputs .toggle{flex-direction:row;align-items:center;min-height:36px}
+    .wind-inputs input:focus-visible,.wind-panel summary:focus-visible{outline:2px solid #ffd47c;outline-offset:2px}
+    .wind-inputs input[type=checkbox]{accent-color:#e6b868}
+    .wind-result{color:#c6dcff;font-variant-numeric:tabular-nums;font-size:13px}
+    .wind-explain{color:#b7c8da;font-size:12px;line-height:1.55;margin:6px 0}
     .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:calc(100vh - 207px);min-height:440px}
     #map{height:100%;min-height:380px;background:#23364b}
     .sidebar{background:#172536;overflow-y:auto;border-left:1px solid #344456}
@@ -81,7 +91,7 @@
 <header>
   <strong>Thermal Hotspot</strong>
   <span class="alert">OPENBAAR · EXPERIMENTEEL · NIET VOOR NAVIGATIE</span>
-  <p class="intro">Fase 4g · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
+  <p class="intro">Fase 5a · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
   <a href="onderzoek.html" style="display:inline-block;color:#a8ddff;font-weight:650;margin-top:8px">Onderzoeksresultaten en methode →</a>
 </header>
 <section class="toolbar" aria-label="Filter thermiekclusters">
@@ -136,6 +146,22 @@
     <span>Aandeel van de historische waarnemingen, niet de kans op thermiek.</span>
   </div>
 </section>
+<details class="wind-panel" id="windPanel">
+  <summary>Winddrift — experimentele scenarioanalyse (standaard uit)</summary>
+  <div class="wind-inputs">
+    <label class="toggle"><input id="windEnabled" type="checkbox"> Toon hypothetische bronpunten</label>
+    <label for="windFrom">Wind uit (°)
+      <input id="windFrom" type="number" min="0" max="360" step="1" value="270" inputmode="decimal"></label>
+    <label for="windSpeed">Wind (km/h)
+      <input id="windSpeed" type="number" min="0" max="60" step="1" value="20" inputmode="decimal"></label>
+    <label for="windHeight">Hoogte AGL (m)
+      <input id="windHeight" type="number" min="0" max="3000" step="50" value="800" inputmode="decimal"></label>
+    <label for="airRise">Verticale luchtsnelheid (m/s)
+      <input id="airRise" type="number" min="0.5" max="8" step="0.1" value="2" inputmode="decimal"></label>
+  </div>
+  <div id="windResult" class="wind-result" role="status" aria-live="polite"></div>
+  <p class="wind-explain">Blauwe open cirkels en stippellijnen: uitsluitend hypothetische bronpositie bij één aangenomen wind- en hoogteprofiel. Wind uit 270° komt uit het westen; de bron wordt naar het westen teruggeprojecteerd. De gekozen verticale luchtsnelheid is niet de gemeten netto stijgsnelheid van het zweefvliegtuig. Alle clusters krijgen dezelfde aannames, ook al zijn ze verzameld bij uiteenlopend weer. Geen actuele wind, historische windcorrectie, thermiekvoorspelling of bronvalidatie. De oorspronkelijke gekleurde waarnemingen blijven zichtbaar. Niet voor navigatie.</p>
+</details>
 <div id="tileStatus" class="tile-status" hidden role="status" aria-live="polite"></div>
 <div class="workspace">
   <div id="map" role="application" aria-label="Openbare kaart van geaggregeerde thermiekclusters"></div>
@@ -151,7 +177,7 @@
   <span><i class="swatch" style="background:#efc96b"></i>1,0–1,39 m/s</span>
   <span><i class="swatch" style="background:#f08d6b"></i>1,4 m/s of meer</span>
   <span class="basis-key">Waarnemingsbasis: 3–4 / 5–9 / ≥10 verschillende vluchten (geen betrouwbaarheidsklasse)</span>
-  <span class="note">Geen windcorrectie of normalisatie voor vliegactiviteit; uitsluitend geaggregeerde indicaties.</span>
+  <span class="note">Geen empirische windcorrectie of normalisatie voor vliegactiviteit; uitsluitend geaggregeerde indicaties.</span>
   <span class="init-note">Startkaart focust op de grootste concentratie. Gebruik ‘Toon selectie op kaart’ voor alle gefilterde locaties.</span>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -242,6 +268,7 @@ map.on('baselayerchange', event => {
 });
 startTileWatchdog();
 L.circle(centre,{radius:15000,color:'#88a6bf',weight:1,dashArray:'5 6',fill:false}).addTo(map);
+const windLayer = L.featureGroup().addTo(map);
 const markers = L.featureGroup().addTo(map);
 const controls = {
   minClimb:document.getElementById('minClimb'),
@@ -307,8 +334,11 @@ function focusCluster(id, zoom=true){
   document.querySelectorAll('#ranking button').forEach(b=>b.setAttribute('aria-current',String(Number(b.dataset.clusterId)===id)));
 }
 function zoomVisible(){
-  if(visibleCells.length)map.fitBounds(L.latLngBounds(visibleCells.map(c=>[c.lat,c.lon])).pad(.4),{maxZoom:13});
-  else map.setView(centre,11);
+  if(visibleCells.length){
+    const bounds=L.latLngBounds(visibleCells.map(c=>[c.lat,c.lon]));
+    if(windLayer.getLayers().length) bounds.extend(windLayer.getBounds());
+    map.fitBounds(bounds.pad(.15),{maxZoom:13});
+  }else map.setView(centre,11);
 }
 // Phase 4e: observation filters use existing cluster counters only.
 // This function does not estimate reliability, pilot independence or traffic exposure.
@@ -316,6 +346,47 @@ function filterByObservationSupport(items, minClimb, minDays, minFlights, minEpi
   return items.filter(c=>c.climb+0.00001>=minClimb && c.days>=minDays &&
     c.flights>=minFlights && c.n>=minEpisodes &&
     (!query || String(c.id).includes(query)));
+}
+// Phase 5a: a counterfactual constant-wind model, not historical source estimation.
+// Wind-from bearing is meteorological, clockwise from true north.
+// Use a spherical great-circle destination; back-project into the wind.
+function driftModel(fromDeg, speedKmh, heightAgl, verticalAirMps){
+  if(![fromDeg,speedKmh,heightAgl,verticalAirMps].every(Number.isFinite) ||
+     fromDeg<0||fromDeg>360||speedKmh<0||speedKmh>60||
+     heightAgl<0||heightAgl>3000||verticalAirMps<0.5||verticalAirMps>8)
+    return null;
+  const seconds=heightAgl/verticalAirMps;
+  return {bearing:fromDeg%360,seconds,meters:speedKmh/3.6*seconds};
+}
+function projectUpwind(lat,lon,bearing,meters){
+  const rad=Math.PI/180,deg=180/Math.PI;
+  const phi=lat*rad,lambda=lon*rad,theta=bearing*rad,delta=meters/6371000;
+  const phi2=Math.asin(Math.max(-1,Math.min(1,Math.sin(phi)*Math.cos(delta)+Math.cos(phi)*Math.sin(delta)*Math.cos(theta))));
+  const lambda2=lambda+Math.atan2(Math.sin(theta)*Math.sin(delta)*Math.cos(phi),Math.cos(delta)-Math.sin(phi)*Math.sin(phi2));
+  return [phi2*deg,((lambda2*deg+180)%360+360)%360-180];
+}
+function readWindModel(){
+  const fields=['windFrom','windSpeed','windHeight','airRise'].map(id=>document.getElementById(id));
+  if(fields.some(e=>e.value.trim()===''||!e.checkValidity()))return null;
+  return driftModel(...fields.map(e=>Number(e.value)));
+}
+function renderWind(){
+  windLayer.clearLayers();
+  const result=document.getElementById('windResult');
+  if(!document.getElementById('windEnabled').checked){
+    result.textContent='Uitgeschakeld. De kaart toont uitsluitend oorspronkelijke waarnemingen.';
+    return;
+  }
+  const model=readWindModel();
+  if(!model){result.textContent='Ongeldige invoer. Geen bronpunten weergegeven.';return;}
+  result.textContent='Scenario: '+fmt(model.meters/1000)+' km tegen de wind in · '+Math.round(model.seconds)+' s opstijgtijd · '+visibleCells.length+' geselecteerde clusters.';
+  if(model.meters===0){result.textContent+=' Geen verplaatsing bij nul wind of nul hoogte.';return;}
+  for(const c of visibleCells){
+    const source=projectUpwind(c.lat,c.lon,model.bearing,model.meters);
+    L.polyline([[c.lat,c.lon],source],{color:'#8bbcff',weight:1.4,dashArray:'5 6',opacity:.8,interactive:false}).addTo(windLayer);
+    L.circleMarker(source,{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>'+fmt(model.meters/1000)+' km tegen de wind in<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
+  }
+  markers.bringToFront();
 }
 const presets=[
   {id:'presetAll',min:3}, {id:'preset5',min:5}, {id:'preset10',min:10}
@@ -418,12 +489,17 @@ function update(){
     const selectedMarker=currentMarkers.get(selectedId);
     if(selectedMarker) selectedMarker.openPopup();
   }
+  renderWind();
   if(!selected.length){
     const li=document.createElement('li');
     li.className='hint';li.textContent='Geen clusters bij deze filters. Verlaag een van de drempels.';
     ranking.append(li);
   }
 }
+for(const id of ['windEnabled','windFrom','windSpeed','windHeight','airRise']){
+  document.getElementById(id).addEventListener(id==='windEnabled'?'change':'input',renderWind);
+}
+document.getElementById('windPanel').addEventListener('toggle',()=>map.invalidateSize());
 for(const p of presets) document.getElementById(p.id).addEventListener('click',()=>applyPreset(p.min));
 controls.minClimb.addEventListener('input',update);
 controls.minDays.addEventListener('change',update);
