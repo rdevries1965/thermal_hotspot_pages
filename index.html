@@ -28,6 +28,14 @@
     .stat{display:flex;flex-direction:column;align-items:flex-end}
     .stat b{font-size:21px;font-variant-numeric:tabular-nums}
     .stat small{color:#adbac8;font-size:11px}
+    .preset-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding-bottom:8px;border-bottom:1px solid #344456}
+    .preset-row button{background:#263c52;color:#fff;border:1px solid #597088;border-radius:6px;padding:8px 11px;font:inherit;cursor:pointer;min-height:36px}
+    .preset-row button[aria-pressed=true]{background:#e6b868;color:#172536;border-color:#e6b868;font-weight:650}
+    .preset-row button:focus-visible{outline:2px solid #ffd47c;outline-offset:2px}
+    .preset-hint{font-size:11px;color:#b6c8da;flex:1;min-width:170px}
+    .selection-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;color:#cad9e8;font-size:12px;line-height:1.5}
+    .selection-strip progress{accent-color:#7fcfb9;width:110px;height:12px}
+    .selection-strip strong{color:#fff;font-variant-numeric:tabular-nums}
     .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:calc(100vh - 207px);min-height:440px}
     #map{height:100%;min-height:380px;background:#23364b}
     .sidebar{background:#172536;overflow-y:auto;border-left:1px solid #344456}
@@ -73,10 +81,16 @@
 <header>
   <strong>Thermal Hotspot</strong>
   <span class="alert">OPENBAAR · EXPERIMENTEEL · NIET VOOR NAVIGATIE</span>
-  <p class="intro">Fase 4e · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
+  <p class="intro">Fase 4g · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
   <a href="onderzoek.html" style="display:inline-block;color:#a8ddff;font-weight:650;margin-top:8px">Onderzoeksresultaten en methode →</a>
 </header>
 <section class="toolbar" aria-label="Filter thermiekclusters">
+  <div class="preset-row" role="group" aria-label="Filterpresets">
+    <button id="presetAll" type="button" aria-pressed="true">Alle</button>
+    <button id="preset5" type="button" aria-pressed="false">Min. 5 dagen/vluchten</button>
+    <button id="preset10" type="button" aria-pressed="false">Min. 10 dagen/vluchten</button>
+    <span class="preset-hint">Presets stellen ook minimaal 3, 5 of 10 episodes in; geen betrouwbaarheidsklassen. Alle filters blijven aanpasbaar.</span>
+  </div>
   <div class="tool">
     <label for="minClimb">Min. gemiddeld stijgen</label>
     <input id="minClimb" type="range" min="0.5" max="1.5" step="0.1" value="0.5">
@@ -116,10 +130,15 @@
     <div class="stat"><b id="visibleEvents">0</b><small>episodes in selectie</small></div>
     <div class="stat"><b id="highestClimb">—</b><small>hoogste gem. stijgen</small></div>
   </div>
+  <div class="selection-strip" aria-live="polite">
+    <strong id="clusterShare">—</strong><progress id="clusterProgress" value="0" max="113" aria-label="Aandeel clusters in selectie"></progress>
+    <strong id="episodeShare">—</strong><progress id="episodeProgress" value="0" max="1327" aria-label="Aandeel episodes in selectie"></progress>
+    <span>Aandeel van de historische waarnemingen, niet de kans op thermiek.</span>
+  </div>
 </section>
 <div id="tileStatus" class="tile-status" hidden role="status" aria-live="polite"></div>
 <div class="workspace">
-  <div id="map" role="application" aria-label="Private kaart van geaggregeerde thermiekclusters"></div>
+  <div id="map" role="application" aria-label="Openbare kaart van geaggregeerde thermiekclusters"></div>
   <aside class="sidebar" aria-label="Thermiekprestaties per cluster">
     <h2>Thermiekprestaties</h2>
     <p class="hint">Selecteer een cluster op de kaart of in de lijst. Clusternummers zijn identificaties, geen rangorde. Episodes, verschillende vluchten en verschillende vliegdagen vormen uitsluitend een waarnemingsbasis; unieke piloten zijn niet bekend. Zonder vliegdichtheid- of windcorrectie geen betrouwbaarheidsscore.</p>
@@ -298,6 +317,27 @@ function filterByObservationSupport(items, minClimb, minDays, minFlights, minEpi
     c.flights>=minFlights && c.n>=minEpisodes &&
     (!query || String(c.id).includes(query)));
 }
+const presets=[
+  {id:'presetAll',min:3}, {id:'preset5',min:5}, {id:'preset10',min:10}
+];
+function selectionStats(items, all){
+  const episodes=items.reduce((sum,c)=>sum+c.n,0);
+  const totalEpisodes=all.reduce((sum,c)=>sum+c.n,0);
+  return {clusters:items.length,episodes,totalClusters:all.length,totalEpisodes,
+    clusterPct:all.length?100*items.length/all.length:0,
+    episodePct:totalEpisodes?100*episodes/totalEpisodes:0};
+}
+function updatePresetState(){
+  for(const p of presets){
+    const active=Number(controls.minClimb.value)===0.5 && Number(controls.minDays.value)===p.min && Number(controls.minFlights.value)===p.min && Number(controls.minEpisodes.value)===p.min && !controls.clusterSearch.value.trim();
+    document.getElementById(p.id).setAttribute('aria-pressed',String(active));
+  }
+}
+function applyPreset(min){
+  controls.minClimb.value='0.5';controls.minDays.value=String(min);
+  controls.minFlights.value=String(min);controls.minEpisodes.value=String(min);
+  controls.clusterSearch.value='';selectedId=null;selectedPanel.hidden=true;update();zoomVisible();
+}
 function update(){
   const minClimb = Number(controls.minClimb.value);
   const minDays = Number(controls.minDays.value);
@@ -310,8 +350,17 @@ function update(){
   selected.sort((a,b)=>b[sortBy==="events"?"n":sortBy==="days"?"days":sortBy==="flights"?"flights":"climb"]-
                          a[sortBy==="events"?"n":sortBy==="days"?"days":sortBy==="flights"?"flights":"climb"] ||
                          b.n-a.n || a.id-b.id);
-  document.getElementById('visibleCount').textContent=String(selected.length);
-  document.getElementById('visibleEvents').textContent=String(selected.reduce((n,c)=>n+c.n,0));
+  const stats=selectionStats(selected,labelled);
+  const percent=n=>n.toFixed(1).replace('.',',')+'%';
+  document.getElementById('visibleCount').textContent=String(stats.clusters);
+  document.getElementById('visibleEvents').textContent=String(stats.episodes);
+  document.getElementById('clusterShare').textContent=stats.clusters+'/'+stats.totalClusters+' clusters ('+percent(stats.clusterPct)+')';
+  document.getElementById('episodeShare').textContent=stats.episodes+'/'+stats.totalEpisodes+' episodes ('+percent(stats.episodePct)+')';
+  document.getElementById('clusterProgress').max=stats.totalClusters||1;
+  document.getElementById('clusterProgress').value=stats.clusters;
+  document.getElementById('episodeProgress').max=stats.totalEpisodes||1;
+  document.getElementById('episodeProgress').value=stats.episodes;
+  updatePresetState();
   document.getElementById('highestClimb').textContent=selected.length?
     fmt(Math.max(...selected.map(c=>c.climb)))+' m/s':'—';
   markers.clearLayers();
@@ -375,6 +424,7 @@ function update(){
     ranking.append(li);
   }
 }
+for(const p of presets) document.getElementById(p.id).addEventListener('click',()=>applyPreset(p.min));
 controls.minClimb.addEventListener('input',update);
 controls.minDays.addEventListener('change',update);
 controls.minFlights.addEventListener('change',update);
