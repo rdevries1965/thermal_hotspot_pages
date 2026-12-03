@@ -67,7 +67,15 @@
     @media(max-width:650px){.wind-graphs{grid-template-columns:1fr}}
     .wind-result{color:#c6dcff;font-variant-numeric:tabular-nums;font-size:13px}
     .wind-explain{color:#b7c8da;font-size:12px;line-height:1.55;margin:6px 0}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:calc(100vh - 207px);min-height:440px}
+    .advanced-filters{flex-basis:100%}
+    .advanced-filters summary,.wind-diagnostics summary{cursor:pointer;color:#d9e8f4;font-weight:650;font-size:12px;padding:4px 0}
+    .advanced-inner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px 0 0}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:clamp(420px,65vh,760px)}
+    .wind-panel .wind-inputs .mode-field{min-width:170px}
+    .wind-inputs [disabled]{opacity:.55}
+    .wind-panel .wind-source{line-height:1.55}
+    .map-legend{color:#8bbcff}
+    @media(max-width:480px){.tool label{white-space:normal}.tool{max-width:100%}.wind-panel{padding:10px 12px}.wind-inputs select{max-width:100%}.selection-strip progress{width:80px}.profile-table th,.profile-table td{padding:5px 4px}}
     #map{height:100%;min-height:380px;background:#23364b}
     .sidebar{background:#172536;overflow-y:auto;border-left:1px solid #344456}
     .sidebar h2{font-size:14px;letter-spacing:.2px;margin:14px 14px 5px}
@@ -112,7 +120,7 @@
 <header>
   <strong>Thermal Hotspot</strong>
   <span class="alert">OPENBAAR · EXPERIMENTEEL · NIET VOOR NAVIGATIE</span>
-  <p class="intro">Fase 5d · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
+  <p class="intro">Fase 5e · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
   <a href="onderzoek.html" style="display:inline-block;color:#a8ddff;font-weight:650;margin-top:8px">Onderzoeksresultaten en methode →</a>
 </header>
 <section class="toolbar" aria-label="Filter thermiekclusters">
@@ -127,6 +135,9 @@
     <input id="minClimb" type="range" min="0.5" max="1.5" step="0.1" value="0.5">
     <output id="minClimbLabel" for="minClimb">0,5 m/s</output>
   </div>
+  <details id="advancedFilters" class="advanced-filters">
+    <summary>Extra filters en sortering</summary>
+    <div class="advanced-inner">
   <div class="tool"><label for="minEpisodes">Min. episodes</label>
     <select id="minEpisodes" aria-label="Minimaal aantal gedetecteerde episodes">
       <option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="30">30</option>
@@ -153,11 +164,13 @@
       <option value="flights">Verschillende vluchten</option>
     </select>
   </div>
-  <div class="tool"><label for="clusterSearch">Cluster nr.</label><input id="clusterSearch" type="search" inputmode="numeric" pattern="[0-9]*" placeholder="Bijv. 12" aria-label="Zoek op clusternummer"></div>
+  <div class="tool"><label for="clusterSearch">Cluster nr.</label><input id="clusterSearch" type="search" inputmode="numeric" pattern="[0-9]*" placeholder="Bijv. 12" aria-label="Zoek exact clusternummer"></div>
+    </div>
+  </details>
   <div class="tool"><button id="fitVisible" type="button">Toon selectie op kaart</button></div>
   <div class="tool"><button id="reset" type="button">Wis filters</button></div>
   <div class="stats" aria-live="polite">
-    <div class="stat"><b id="visibleCount">0</b><small>clusters zichtbaar</small></div>
+    <div class="stat"><b id="visibleCount">0</b><small>clusters in selectie</small></div>
     <div class="stat"><b id="visibleEvents">0</b><small>episodes in selectie</small></div>
     <div class="stat"><b id="highestClimb">—</b><small>hoogste gem. stijgen</small></div>
   </div>
@@ -170,8 +183,8 @@
 <details class="wind-panel" id="windPanel">
   <summary>Winddrift — experimentele scenarioanalyse (standaard uit)</summary>
   <div class="wind-inputs">
-    <label class="toggle"><input id="windEnabled" type="checkbox"> Toon hypothetische bronpunten</label>
-    <label class="toggle"><input id="windRange" type="checkbox"> Toon bronbereik 1–3 m/s i.p.v. één punt</label>
+    <label class="mode-field" for="windDisplay">Kaartlaag
+      <select id="windDisplay"><option value="off">Uit — alleen waarnemingen</option><option value="point">Hypothetische bronpunten</option><option value="range">Bronbereik 1–3 m/s</option></select></label>
     <label for="windMode">Windbron
       <select id="windMode"><option value="manual">Handmatig (constante wind)</option><option value="profile">DWD ICON-EU via Open-Meteo</option></select></label>
     <label class="manual-field" for="windFrom">Wind uit (°)
@@ -180,8 +193,9 @@
       <input id="windSpeed" type="number" min="0" max="60" step="1" value="20" inputmode="decimal"></label>
     <label for="windHeight">Hoogte AGL (m)
       <input id="windHeight" type="number" min="0" max="3000" step="50" value="800" inputmode="decimal"></label>
-    <label for="airRise">Verticale luchtsnelheid (m/s)
+    <label for="airRise">Verticale lucht (m/s, enkelpunt)
       <input id="airRise" type="number" min="0.5" max="8" step="0.1" value="2" inputmode="decimal"></label>
+    <button id="resetWind" type="button">Herstel windinstellingen</button>
   </div>
   <div id="profileControls" class="profile-controls" hidden>
     <div class="wind-inputs">
@@ -200,8 +214,8 @@
     <p class="wind-source"><a href="https://open-meteo.com/en/docs/historical-forecast-api" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · DWD ICON-EU · historische modelverwachtingen (geen reanalyse) of actuele modelverwachting. Datum en tijd zijn de geldigheidstijd (UTC), niet het uitgiftetijdstip. AGL t.o.v. de terreinhoogte uit de API; wind op 10 m aangenomen constant tot de grond.</p>
   </div>
   <div id="windResult" class="wind-result" role="status" aria-live="polite"></div>
-  <div class="wind-diagnostics" id="windDiagnostics">
-    <h3>Windprofiel en gevoeligheid</h3>
+  <details class="wind-diagnostics" id="windDiagnostics">
+    <summary>Windprofiel en gevoeligheid</summary>
     <p id="windDiagnosticStatus" role="status" aria-live="polite"></p>
     <div class="wind-graphs" id="windGraphs" hidden>
       <figure class="wind-chart">
@@ -219,7 +233,7 @@
       <tbody id="sensitivityRows"></tbody>
     </table>
     <p>Bij bronbereik tonen drie open blauwe cirkels de scenario's 1, 2 en 3 m/s en verbindt een blauwe lijn de uiterste posities. Deze lijn is geen geografisch onzekerheidsvlak of betrouwbaarheidsinterval. De oorspronkelijke waarneming blijft staan. De gekozen verticale luchtsnelheid geldt alleen voor de enkelpuntsmodus.</p>
-  </div>
+  </details>
   <p class="wind-explain">Blauwe open cirkels en stippellijnen: uitsluitend hypothetische bronpositie bij één aangenomen wind- en hoogteprofiel. Wind uit 270° komt uit het westen; de bron wordt naar het westen teruggeprojecteerd. De gekozen verticale luchtsnelheid is niet de gemeten netto stijgsnelheid van het zweefvliegtuig. Alle clusters krijgen dezelfde aannames, ook al zijn ze verzameld bij uiteenlopend weer. De gekozen modelwind is een scenario voor alle historische clusters, niet de historische wind ten tijde van hun individuele episodes. Geen empirische windcorrectie, thermiekvoorspelling of bronvalidatie. De oorspronkelijke gekleurde waarnemingen blijven zichtbaar. Niet voor navigatie.</p>
 </details>
 <div id="tileStatus" class="tile-status" hidden role="status" aria-live="polite"></div>
@@ -238,7 +252,8 @@
   <span><i class="swatch" style="background:#f08d6b"></i>1,4 m/s of meer</span>
   <span class="basis-key">Waarnemingsbasis: 3–4 / 5–9 / ≥10 verschillende vluchten (geen betrouwbaarheidsklasse)</span>
   <span class="note">Geen empirische windcorrectie of normalisatie voor vliegactiviteit; uitsluitend geaggregeerde indicaties.</span>
-  <span class="init-note">Startkaart focust op de grootste concentratie. Gebruik ‘Toon selectie op kaart’ voor alle gefilterde locaties.</span>
+  <span class="map-legend" id="windLegend" hidden>Blauw: uitsluitend hypothetische bronposities, geen voorspelling.</span>
+  <span class="init-note">De startkaart toont alle geselecteerde clusters. Gebruik ‘Toon selectie op kaart’ na een wijziging.</span>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -387,7 +402,7 @@ function focusCluster(id, zoom=true){
   hint.textContent='Aantal vluchten is geen betrouwbaarheidsmaat. Historische waarneming; niet voor navigatie of thermiekvoorspelling.';
   const close=document.createElement('button');
   close.type='button';close.textContent='Selectie wissen';
-  close.addEventListener('click',()=>{selectedId=null;selectedPanel.hidden=true;marker.closePopup();update();});
+  close.addEventListener('click',()=>{const active=currentMarkers.get(id);if(active)active.closePopup();selectedId=null;selectedPanel.hidden=true;update();});
   selectedPanel.append(heading,info,basis,hint,close);
   if(zoom)map.setView(marker.getLatLng(),Math.max(map.getZoom(),13),{animate:true});
   marker.openPopup();
@@ -405,7 +420,7 @@ function zoomVisible(){
 function filterByObservationSupport(items, minClimb, minDays, minFlights, minEpisodes, query){
   return items.filter(c=>c.climb+0.00001>=minClimb && c.days>=minDays &&
     c.flights>=minFlights && c.n>=minEpisodes &&
-    (!query || String(c.id).includes(query)));
+    (!query || (/^\d+$/.test(query) && c.id===Number(query))));
 }
 // Phase 5a: a counterfactual constant-wind model, not historical source estimation.
 // Wind-from bearing is meteorological, clockwise from true north.
@@ -654,14 +669,17 @@ function renderWindDiagnostics(cases){
 }
 function renderWind(){
   windLayer.clearLayers();
+  const display=document.getElementById('windDisplay').value;
+  document.getElementById('airRise').disabled=display==='range';
+  document.getElementById('windLegend').hidden=true;
   const cases=sensitivityCases(readWindModel);
   renderWindDiagnostics(cases);
   const result=document.getElementById('windResult');
-  if(!document.getElementById('windEnabled').checked){
+  if(display==='off'){
     result.textContent='Uitgeschakeld. De kaart toont uitsluitend oorspronkelijke waarnemingen.';
     return;
   }
-  const range=document.getElementById('windRange').checked;
+  const range=display==='range';
   if(range){
     if(cases.some(c=>!c.model)){result.textContent='Geen geldig bronbereik. Controleer invoer of profieldekking.';return;}
     const distances=cases.map(c=>c.model.meters);
@@ -687,6 +705,7 @@ function renderWind(){
     }
   }
   markers.bringToFront();
+  document.getElementById('windLegend').hidden=windLayer.getLayers().length===0;
 }
 const presets=[
   {id:'presetAll',min:3}, {id:'preset5',min:5}, {id:'preset10',min:10}
@@ -803,10 +822,22 @@ document.getElementById('profileHour').value=String(utcNow.getUTCHours()).padSta
 document.getElementById('windMode').addEventListener('change',updateWindMode);
 for(const id of ['profileDate','profileHour'])document.getElementById(id).addEventListener('change',()=>{clearProfile('Moment gewijzigd. Haal het nieuwe windprofiel op.');renderWind();});
 document.getElementById('loadProfile').addEventListener('click',loadProfile);
-for(const id of ['windEnabled','windRange','windFrom','windSpeed','windHeight','airRise']){
-  document.getElementById(id).addEventListener(id==='windEnabled'||id==='windRange'?'change':'input',renderWind);
-}
-document.getElementById('windPanel').addEventListener('toggle',()=>map.invalidateSize());
+document.getElementById('windDisplay').addEventListener('change',()=>{renderWind();zoomVisible();});
+for(const id of ['windFrom','windSpeed','windHeight','airRise'])document.getElementById(id).addEventListener('input',renderWind);
+document.getElementById('resetWind').addEventListener('click',()=>{
+  document.getElementById('windDisplay').value='off';
+  document.getElementById('windMode').value='manual';
+  document.getElementById('windFrom').value='270';
+  document.getElementById('windSpeed').value='20';
+  document.getElementById('windHeight').value='800';
+  document.getElementById('airRise').value='2';
+  const now=new Date();
+  dateControl.value=now.toISOString().slice(0,10);
+  document.getElementById('profileHour').value=String(now.getUTCHours()).padStart(2,'0');
+  document.getElementById('windDiagnostics').open=false;
+  updateWindMode();zoomVisible();
+});
+for(const id of ['windPanel','windDiagnostics','advancedFilters'])document.getElementById(id).addEventListener('toggle',()=>map.invalidateSize());
 for(const p of presets) document.getElementById(p.id).addEventListener('click',()=>applyPreset(p.min));
 controls.minClimb.addEventListener('input',update);
 controls.minDays.addEventListener('change',update);
@@ -821,6 +852,6 @@ document.getElementById('reset').addEventListener('click',()=>{
   controls.clusterSearch.value='';selectedId=null;selectedPanel.hidden=true;update();zoomVisible();
 });
 update();
-frameConcentration();
+zoomVisible();
 </script>
 </body></html>
