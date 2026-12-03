@@ -44,6 +44,14 @@
     .wind-inputs .toggle{flex-direction:row;align-items:center;min-height:36px}
     .wind-inputs input:focus-visible,.wind-panel summary:focus-visible{outline:2px solid #ffd47c;outline-offset:2px}
     .wind-inputs input[type=checkbox]{accent-color:#e6b868}
+    .wind-inputs select,.wind-inputs input[type=date],.wind-inputs button{background:#263c52;color:white;border:1px solid #597088;border-radius:6px;padding:8px;font:inherit;min-height:36px;color-scheme:dark}
+    .wind-inputs button{cursor:pointer}.wind-inputs button:disabled{opacity:.6;cursor:default}
+    .profile-controls[hidden],.profile-table[hidden],.manual-field[hidden]{display:none}
+    .profile-table{border-collapse:collapse;font-size:12px;margin:9px 0;width:min(100%,520px);font-variant-numeric:tabular-nums}
+    .profile-table th,.profile-table td{border-bottom:1px solid #344456;padding:6px 9px;text-align:right}
+    .profile-table th:first-child,.profile-table td:first-child{text-align:left}
+    .wind-source{font-size:12px;color:#b7c8da;overflow-wrap:anywhere}
+    .wind-source a{color:#a8ddff}
     .wind-result{color:#c6dcff;font-variant-numeric:tabular-nums;font-size:13px}
     .wind-explain{color:#b7c8da;font-size:12px;line-height:1.55;margin:6px 0}
     .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:calc(100vh - 207px);min-height:440px}
@@ -91,7 +99,7 @@
 <header>
   <strong>Thermal Hotspot</strong>
   <span class="alert">OPENBAAR · EXPERIMENTEEL · NIET VOOR NAVIGATIE</span>
-  <p class="intro">Fase 5a · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
+  <p class="intro">Fase 5c · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
   <a href="onderzoek.html" style="display:inline-block;color:#a8ddff;font-weight:650;margin-top:8px">Onderzoeksresultaten en methode →</a>
 </header>
 <section class="toolbar" aria-label="Filter thermiekclusters">
@@ -150,17 +158,35 @@
   <summary>Winddrift — experimentele scenarioanalyse (standaard uit)</summary>
   <div class="wind-inputs">
     <label class="toggle"><input id="windEnabled" type="checkbox"> Toon hypothetische bronpunten</label>
-    <label for="windFrom">Wind uit (°)
+    <label for="windMode">Windbron
+      <select id="windMode"><option value="manual">Handmatig (constante wind)</option><option value="profile">DWD ICON-EU via Open-Meteo</option></select></label>
+    <label class="manual-field" for="windFrom">Wind uit (°)
       <input id="windFrom" type="number" min="0" max="360" step="1" value="270" inputmode="decimal"></label>
-    <label for="windSpeed">Wind (km/h)
+    <label class="manual-field" for="windSpeed">Wind (km/h)
       <input id="windSpeed" type="number" min="0" max="60" step="1" value="20" inputmode="decimal"></label>
     <label for="windHeight">Hoogte AGL (m)
       <input id="windHeight" type="number" min="0" max="3000" step="50" value="800" inputmode="decimal"></label>
     <label for="airRise">Verticale luchtsnelheid (m/s)
       <input id="airRise" type="number" min="0.5" max="8" step="0.1" value="2" inputmode="decimal"></label>
   </div>
+  <div id="profileControls" class="profile-controls" hidden>
+    <div class="wind-inputs">
+      <label for="profileDate">Datum UTC
+        <input id="profileDate" type="date" min="2024-01-01" required></label>
+      <label for="profileHour">Uur UTC
+        <select id="profileHour"><option value="00">00:00</option><option value="01">01:00</option><option value="02">02:00</option><option value="03">03:00</option><option value="04">04:00</option><option value="05">05:00</option><option value="06">06:00</option><option value="07">07:00</option><option value="08">08:00</option><option value="09">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label>
+      <button id="loadProfile" type="button">Windprofiel EHHV ophalen</button>
+    </div>
+    <div id="profileStatus" class="wind-source" role="status" aria-live="polite">Nog geen modelprofiel geladen.</div>
+    <table class="profile-table" id="profileTable" hidden>
+      <caption>Geïnterpoleerde modelwind boven referentieterrein EHHV</caption>
+      <thead><tr><th>Hoogte AGL</th><th>Wind uit</th><th>km/h</th><th>m/s</th></tr></thead>
+      <tbody id="profileRows"></tbody>
+    </table>
+    <p class="wind-source"><a href="https://open-meteo.com/en/docs/historical-forecast-api" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · DWD ICON-EU · historische modelverwachtingen (geen reanalyse) of actuele modelverwachting. Datum en tijd zijn de geldigheidstijd (UTC), niet het uitgiftetijdstip. AGL t.o.v. de terreinhoogte uit de API; wind op 10 m aangenomen constant tot de grond.</p>
+  </div>
   <div id="windResult" class="wind-result" role="status" aria-live="polite"></div>
-  <p class="wind-explain">Blauwe open cirkels en stippellijnen: uitsluitend hypothetische bronpositie bij één aangenomen wind- en hoogteprofiel. Wind uit 270° komt uit het westen; de bron wordt naar het westen teruggeprojecteerd. De gekozen verticale luchtsnelheid is niet de gemeten netto stijgsnelheid van het zweefvliegtuig. Alle clusters krijgen dezelfde aannames, ook al zijn ze verzameld bij uiteenlopend weer. Geen actuele wind, historische windcorrectie, thermiekvoorspelling of bronvalidatie. De oorspronkelijke gekleurde waarnemingen blijven zichtbaar. Niet voor navigatie.</p>
+  <p class="wind-explain">Blauwe open cirkels en stippellijnen: uitsluitend hypothetische bronpositie bij één aangenomen wind- en hoogteprofiel. Wind uit 270° komt uit het westen; de bron wordt naar het westen teruggeprojecteerd. De gekozen verticale luchtsnelheid is niet de gemeten netto stijgsnelheid van het zweefvliegtuig. Alle clusters krijgen dezelfde aannames, ook al zijn ze verzameld bij uiteenlopend weer. De gekozen modelwind is een scenario voor alle historische clusters, niet de historische wind ten tijde van hun individuele episodes. Geen empirische windcorrectie, thermiekvoorspelling of bronvalidatie. De oorspronkelijke gekleurde waarnemingen blijven zichtbaar. Niet voor navigatie.</p>
 </details>
 <div id="tileStatus" class="tile-status" hidden role="status" aria-live="polite"></div>
 <div class="workspace">
@@ -365,7 +391,139 @@ function projectUpwind(lat,lon,bearing,meters){
   const lambda2=lambda+Math.atan2(Math.sin(theta)*Math.sin(delta)*Math.cos(phi),Math.cos(delta)-Math.sin(phi)*Math.sin(phi2));
   return [phi2*deg,((lambda2*deg+180)%360+360)%360-180];
 }
+// Phase 5c: fixed-location forecast-profile scenario. All data stay in the browser.
+const PROFILE_LEVELS=[1000,975,950,925,900,850,800,700,600];
+const PROFILE_MODEL='icon_eu';
+const PROFILE_FIELDS=['wind_speed_10m','wind_direction_10m',...PROFILE_LEVELS.flatMap(p=>['wind_speed_'+p+'hPa','wind_direction_'+p+'hPa','geopotential_height_'+p+'hPa'])];
+let loadedProfile=null, profileRequest=null, requestSerial=0;
+function windVector(speed,from){
+  const a=from*Math.PI/180;
+  return {u:-speed*Math.sin(a),v:-speed*Math.cos(a)};
+}
+function decodeProfile(json,validTime){
+  if(!json||json.error||json.utc_offset_seconds!==0||!Number.isFinite(json.elevation)||!json.hourly||!json.hourly_units||!Array.isArray(json.hourly.time))throw Error('Ongeldig API-antwoord of ontbrekende terreinhoogte/tijdreferentie.');
+  const i=json.hourly.time.indexOf(validTime);
+  if(i<0)throw Error('Gekozen UTC-uur ontbreekt.');
+  function value(key,unit){
+    const k=Object.hasOwn(json.hourly,key)?key:key+'_'+PROFILE_MODEL;
+    if(json.hourly_units[k]!==unit||!Array.isArray(json.hourly[k]))return null;
+    const v=json.hourly[k][i];
+    return typeof v==='number'&&Number.isFinite(v)?v:null;
+  }
+  function vector(s,d){
+    if(s===null||s<0||s>100||d===null||d<0||d>360)return null;
+    return windVector(s,d);
+  }
+  const base=vector(value('wind_speed_10m','m/s'),value('wind_direction_10m','°'));
+  if(!base)throw Error('Geldige wind op 10 m ontbreekt.');
+  const points=[{z:0,...base},{z:10,...base}];
+  for(const p of PROFILE_LEVELS){
+    const z=value('geopotential_height_'+p+'hPa','m');
+    const wind=vector(value('wind_speed_'+p+'hPa','m/s'),value('wind_direction_'+p+'hPa','°'));
+    if(z===null||!wind||z-json.elevation<=10)continue;
+    points.push({z:z-json.elevation,...wind});
+  }
+  points.sort((a,b)=>a.z-b.z);
+  if(points.length<3||points.some((p,i)=>i>0&&p.z<=points[i-1].z))throw Error('Onvoldoende of dubbele hoogteniveaus.');
+  return {points,elevation:json.elevation,validTime};
+}
+function interpolateWind(points,z){
+  if(!Number.isFinite(z)||z<0||z>points[points.length-1].z)return null;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    if(z===a.z)return {u:a.u,v:a.v};
+    if(z===b.z)return {u:b.u,v:b.v};
+    if(z<b.z){
+      if(b.z-a.z>1200)return null;
+      const t=(z-a.z)/(b.z-a.z);
+      return {u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t};
+    }
+  }
+  return null;
+}
+function integrateWind(points,height,rise){
+  if(!Number.isFinite(height)||height<0||height>3000||!Number.isFinite(rise)||rise<.5||rise>8)return null;
+  if(height===0)return {bearing:0,meters:0,seconds:0};
+  const end=interpolateWind(points,height);
+  if(!end)return null;
+  const levels=points.filter(p=>p.z<height).concat({z:height,...end});
+  let east=0,north=0;
+  for(let i=1;i<levels.length;i++){
+    const a=levels[i-1],b=levels[i],dz=b.z-a.z;
+    if(dz>1200)return null;
+    east+=(a.u+b.u)*.5*dz/rise;north+=(a.v+b.v)*.5*dz/rise;
+  }
+  return {meters:Math.hypot(east,north),bearing:(Math.atan2(-east,-north)*180/Math.PI+360)%360,seconds:height/rise};
+}
+function profileKey(){return document.getElementById('profileDate').value+'T'+document.getElementById('profileHour').value+':00';}
+function clearProfile(message){
+  ++requestSerial;
+  if(profileRequest){profileRequest.abort();profileRequest=null;}
+  loadedProfile=null;
+  document.getElementById('profileTable').hidden=true;
+  document.getElementById('profileRows').replaceChildren();
+  document.getElementById('profileStatus').textContent=message;
+  document.getElementById('loadProfile').disabled=false;
+}
+function showProfile(profile,product){
+  const rows=document.getElementById('profileRows');rows.replaceChildren();
+  for(const z of [500,1000,1500,2000]){
+    const v=interpolateWind(profile.points,z),tr=document.createElement('tr');
+    const speed=v?Math.hypot(v.u,v.v):null;
+    const direction=v&&speed>=.05?String(Math.round((Math.atan2(-v.u,-v.v)*180/Math.PI+360)%360)%360).padStart(3,'0')+'°':v?'stil':'—';
+    for(const text of [z+' m',direction,v?fmt(speed*3.6):'—',v?fmt(speed):'—']){
+      const td=document.createElement('td');td.textContent=text;tr.append(td);
+    }
+    rows.append(tr);
+  }
+  document.getElementById('profileTable').hidden=false;
+  document.getElementById('profileStatus').textContent='DWD ICON-EU · '+product+' · '+profile.validTime.replace('T',' ')+' UTC · referentieterrein '+fmt(profile.elevation)+' m MSL · '+profile.points.length+' hoogtepunten incl. 0/10 m. — = onvoldoende dekking.';
+}
+async function loadProfile(){
+  clearProfile('Modelprofiel wordt opgehaald…');renderWind();
+  const date=document.getElementById('profileDate'),hour=document.getElementById('profileHour');
+  const key=profileKey(),today=new Date().toISOString().slice(0,10);
+  if(!date.checkValidity()||!/^\d{4}-\d{2}-\d{2}$/.test(date.value)||!/^\d{2}$/.test(hour.value)){
+    clearProfile('Kies een geldige datum en UTC-uur.');return;
+  }
+  const serial=requestSerial,controller=new AbortController();profileRequest=controller;
+  document.getElementById('loadProfile').disabled=true;
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  const historical=date.value<today;
+  const host=historical?'https://historical-forecast-api.open-meteo.com':'https://api.open-meteo.com';
+  const params=new URLSearchParams({latitude:String(centre[0]),longitude:String(centre[1]),models:PROFILE_MODEL,start_date:date.value,end_date:date.value,hourly:PROFILE_FIELDS.join(','),wind_speed_unit:'ms',timezone:'GMT'});
+  try{
+    const response=await fetch(host+'/v1/forecast?'+params.toString(),{signal:controller.signal,credentials:'omit'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const profile=decodeProfile(await response.json(),key);
+    if(serial!==requestSerial||profileKey()!==key)return;
+    loadedProfile=profile;
+    showProfile(profile,historical?'historisch modelarchief':'forecast');
+  }catch(e){
+    if(serial!==requestSerial)return;
+    loadedProfile=null;
+    document.getElementById('profileStatus').textContent='Modelprofiel niet beschikbaar ('+(e.name==='AbortError'?'time-out':e.message)+'). Geen vervangende wind aangenomen. Kies een ander moment of handmatige modus.';
+  }finally{
+    clearTimeout(timeout);
+    if(serial===requestSerial){
+      profileRequest=null;document.getElementById('loadProfile').disabled=false;renderWind();
+    }
+  }
+}
+function updateWindMode(){
+  const profile=document.getElementById('windMode').value==='profile';
+  document.getElementById('profileControls').hidden=!profile;
+  document.querySelectorAll('.manual-field').forEach(e=>e.hidden=profile);
+  if(!profile)clearProfile('Nog geen modelprofiel geladen.');
+  renderWind();map.invalidateSize();
+}
 function readWindModel(){
+  if(document.getElementById('windMode').value==='profile'){
+    if(!loadedProfile||loadedProfile.validTime!==profileKey())return null;
+    const fields=['windHeight','airRise'].map(id=>document.getElementById(id));
+    if(fields.some(e=>e.value.trim()===''||!e.checkValidity()))return null;
+    return integrateWind(loadedProfile.points,...fields.map(e=>Number(e.value)));
+  }
   const fields=['windFrom','windSpeed','windHeight','airRise'].map(id=>document.getElementById(id));
   if(fields.some(e=>e.value.trim()===''||!e.checkValidity()))return null;
   return driftModel(...fields.map(e=>Number(e.value)));
@@ -378,13 +536,13 @@ function renderWind(){
     return;
   }
   const model=readWindModel();
-  if(!model){result.textContent='Ongeldige invoer. Geen bronpunten weergegeven.';return;}
-  result.textContent='Scenario: '+fmt(model.meters/1000)+' km tegen de wind in · '+Math.round(model.seconds)+' s opstijgtijd · '+visibleCells.length+' geselecteerde clusters.';
-  if(model.meters===0){result.textContent+=' Geen verplaatsing bij nul wind of nul hoogte.';return;}
+  if(!model){result.textContent='Geen geldig windscenario. Controleer invoer, laad het profiel of kies een hoogte binnen de gedekte lagen. Geen bronpunten weergegeven.';return;}
+  result.textContent='Scenario: '+fmt(model.meters/1000)+' km netto terugprojectie · richting '+Math.round(model.bearing)%360+'° · '+Math.round(model.seconds)+' s opstijgtijd · '+visibleCells.length+' geselecteerde clusters.';
+  if(model.meters<.01){result.textContent+=' Geen netto verplaatsing.';return;}
   for(const c of visibleCells){
     const source=projectUpwind(c.lat,c.lon,model.bearing,model.meters);
     L.polyline([[c.lat,c.lon],source],{color:'#8bbcff',weight:1.4,dashArray:'5 6',opacity:.8,interactive:false}).addTo(windLayer);
-    L.circleMarker(source,{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>'+fmt(model.meters/1000)+' km tegen de wind in<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
+    L.circleMarker(source,{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>'+fmt(model.meters/1000)+' km netto terugprojectie<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
   }
   markers.bringToFront();
 }
@@ -496,6 +654,13 @@ function update(){
     ranking.append(li);
   }
 }
+const utcNow=new Date(),dateControl=document.getElementById('profileDate');
+dateControl.value=utcNow.toISOString().slice(0,10);
+dateControl.max=new Date(utcNow.getTime()+5*86400000).toISOString().slice(0,10);
+document.getElementById('profileHour').value=String(utcNow.getUTCHours()).padStart(2,'0');
+document.getElementById('windMode').addEventListener('change',updateWindMode);
+for(const id of ['profileDate','profileHour'])document.getElementById(id).addEventListener('change',()=>{clearProfile('Moment gewijzigd. Haal het nieuwe windprofiel op.');renderWind();});
+document.getElementById('loadProfile').addEventListener('click',loadProfile);
 for(const id of ['windEnabled','windFrom','windSpeed','windHeight','airRise']){
   document.getElementById(id).addEventListener(id==='windEnabled'?'change':'input',renderWind);
 }
