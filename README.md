@@ -13,3 +13,7 @@ De website https://thermal-hotspot.rdevries.info/ toont de uitdrukkelijk namens 
 Uitsluitend deze bestaande geaggregeerde dataset is vrijgegeven voor openbare weergave. Geen toestemming voor toekomstige datasets of publicatie van individuele vluchtgegevens. De kaart toont historische waarnemingen en geen gevalideerde thermiekbronnen of thermiekkansen. Winddrift, vliegdichtheid en pilotdiversiteit zijn niet afzonderlijk gecorrigeerd. Verschillende vluchten zijn niet noodzakelijk verschillende vliegers. **Experimenteel — niet voor navigatie.** Het feit dat de export geen directe identificatoren bevat, is geen onafhankelijke garantie tegen heridentificatie.
 
 Beheer de onderzoekssoftware en brondata in de private repository. Geen automatische publicatie vanuit private analyseworkflows. Nieuwe geografische exports vereisen een afzonderlijke vrijgavecontrole.
+
+## Fase 5e — gebruikersinterface en regressietest
+
+De kaart behoudt de oorspronkelijke goedgekeurde aggregaten. De windscenario's zijn optioneel en standaard uit. Extra filters en grafieken zijn inklapbaar; één keuzemenu bepaalt de windlaag. De browser-regressietest in `.github/tests/smoke.mjs` gebruikt lokaal geladen Leaflet en gesimuleerde tegel- en meteoresponses. Hij test de bediening, niet de live beschikbaarheid van externe diensten of de wetenschappelijke validiteit. Geen extra hosting, server of API-sleutel.
