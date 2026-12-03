@@ -52,6 +52,19 @@
     .profile-table th:first-child,.profile-table td:first-child{text-align:left}
     .wind-source{font-size:12px;color:#b7c8da;overflow-wrap:anywhere}
     .wind-source a{color:#a8ddff}
+    .wind-diagnostics{margin:9px 0 0;padding-top:10px;border-top:1px solid #344456}
+    .wind-diagnostics[hidden],.wind-chart[hidden]{display:none}
+    .wind-diagnostics h3{margin:0 0 6px;font-size:13px;color:#e5edf7}
+    .wind-diagnostics p{margin:5px 0;font-size:12px;color:#b7c8da;line-height:1.55}
+    .wind-graphs[hidden]{display:none}
+    .wind-graphs{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);gap:10px;max-width:820px}
+    .wind-chart{background:#172536;border:1px solid #344456;border-radius:8px;padding:8px}
+    .wind-chart svg{width:100%;height:auto;max-height:210px;display:block}
+    .wind-chart figcaption{font-size:11px;color:#b7c8da;text-align:center;margin:5px 0}
+    .wind-chart{margin:0}
+    .wind-sensitivity{max-width:540px}
+    .wind-sensitivity td:first-child,.wind-sensitivity th:first-child{text-align:left}
+    @media(max-width:650px){.wind-graphs{grid-template-columns:1fr}}
     .wind-result{color:#c6dcff;font-variant-numeric:tabular-nums;font-size:13px}
     .wind-explain{color:#b7c8da;font-size:12px;line-height:1.55;margin:6px 0}
     .workspace{display:grid;grid-template-columns:minmax(0,1fr) 315px;height:calc(100vh - 207px);min-height:440px}
@@ -99,7 +112,7 @@
 <header>
   <strong>Thermal Hotspot</strong>
   <span class="alert">OPENBAAR · EXPERIMENTEEL · NIET VOOR NAVIGATIE</span>
-  <p class="intro">Fase 5c · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
+  <p class="intro">Fase 5d · EHHV · 2024–2026 · 9.419 IGC-bestanden, 113 geaggregeerde clusters en 1.327 kaart-episodes. Herhaling is geen bewezen thermiekwaarschijnlijkheid; dezelfde piloot kan meerdere vluchten maken.</p>
   <a href="onderzoek.html" style="display:inline-block;color:#a8ddff;font-weight:650;margin-top:8px">Onderzoeksresultaten en methode →</a>
 </header>
 <section class="toolbar" aria-label="Filter thermiekclusters">
@@ -158,6 +171,7 @@
   <summary>Winddrift — experimentele scenarioanalyse (standaard uit)</summary>
   <div class="wind-inputs">
     <label class="toggle"><input id="windEnabled" type="checkbox"> Toon hypothetische bronpunten</label>
+    <label class="toggle"><input id="windRange" type="checkbox"> Toon bronbereik 1–3 m/s i.p.v. één punt</label>
     <label for="windMode">Windbron
       <select id="windMode"><option value="manual">Handmatig (constante wind)</option><option value="profile">DWD ICON-EU via Open-Meteo</option></select></label>
     <label class="manual-field" for="windFrom">Wind uit (°)
@@ -186,6 +200,26 @@
     <p class="wind-source"><a href="https://open-meteo.com/en/docs/historical-forecast-api" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · DWD ICON-EU · historische modelverwachtingen (geen reanalyse) of actuele modelverwachting. Datum en tijd zijn de geldigheidstijd (UTC), niet het uitgiftetijdstip. AGL t.o.v. de terreinhoogte uit de API; wind op 10 m aangenomen constant tot de grond.</p>
   </div>
   <div id="windResult" class="wind-result" role="status" aria-live="polite"></div>
+  <div class="wind-diagnostics" id="windDiagnostics">
+    <h3>Windprofiel en gevoeligheid</h3>
+    <p id="windDiagnosticStatus" role="status" aria-live="polite"></p>
+    <div class="wind-graphs" id="windGraphs" hidden>
+      <figure class="wind-chart">
+        <svg id="speedChart" viewBox="0 0 300 210" role="img" aria-label="Windsnelheid in kilometer per uur per hoogte AGL"></svg>
+        <figcaption>Windsnelheid (km/h) versus hoogte AGL</figcaption>
+      </figure>
+      <figure class="wind-chart">
+        <svg id="directionChart" viewBox="0 0 380 155" role="img" aria-label="Wind uit richting per hoogte AGL"></svg>
+        <figcaption>Pijlen wijzen naar het windherkomstpunt; blauw = wind uit.</figcaption>
+      </figure>
+    </div>
+    <table class="profile-table wind-sensitivity" id="windSensitivity" hidden>
+      <caption>Gevoeligheid bij dezelfde wind en gekozen hoogte AGL</caption>
+      <thead><tr><th>Verticale lucht (m/s)</th><th>Opstijgtijd</th><th>Netto drift</th><th>Bronrichting</th></tr></thead>
+      <tbody id="sensitivityRows"></tbody>
+    </table>
+    <p>Bij bronbereik tonen drie open blauwe cirkels de scenario's 1, 2 en 3 m/s en verbindt een blauwe lijn de uiterste posities. Deze lijn is geen geografisch onzekerheidsvlak of betrouwbaarheidsinterval. De oorspronkelijke waarneming blijft staan. De gekozen verticale luchtsnelheid geldt alleen voor de enkelpuntsmodus.</p>
+  </div>
   <p class="wind-explain">Blauwe open cirkels en stippellijnen: uitsluitend hypothetische bronpositie bij één aangenomen wind- en hoogteprofiel. Wind uit 270° komt uit het westen; de bron wordt naar het westen teruggeprojecteerd. De gekozen verticale luchtsnelheid is niet de gemeten netto stijgsnelheid van het zweefvliegtuig. Alle clusters krijgen dezelfde aannames, ook al zijn ze verzameld bij uiteenlopend weer. De gekozen modelwind is een scenario voor alle historische clusters, niet de historische wind ten tijde van hun individuele episodes. Geen empirische windcorrectie, thermiekvoorspelling of bronvalidatie. De oorspronkelijke gekleurde waarnemingen blijven zichtbaar. Niet voor navigatie.</p>
 </details>
 <div id="tileStatus" class="tile-status" hidden role="status" aria-live="polite"></div>
@@ -517,32 +551,140 @@ function updateWindMode(){
   if(!profile)clearProfile('Nog geen modelprofiel geladen.');
   renderWind();map.invalidateSize();
 }
-function readWindModel(){
+function validNumber(id){
+  const e=document.getElementById(id);
+  return e.value.trim()!==''&&e.checkValidity()&&Number.isFinite(Number(e.value))?Number(e.value):null;
+}
+function readWindModel(riseOverride=null){
+  const height=validNumber('windHeight');
+  const rise=riseOverride===null?validNumber('airRise'):riseOverride;
+  if(height===null||rise===null)return null;
   if(document.getElementById('windMode').value==='profile'){
     if(!loadedProfile||loadedProfile.validTime!==profileKey())return null;
-    const fields=['windHeight','airRise'].map(id=>document.getElementById(id));
-    if(fields.some(e=>e.value.trim()===''||!e.checkValidity()))return null;
-    return integrateWind(loadedProfile.points,...fields.map(e=>Number(e.value)));
+    return integrateWind(loadedProfile.points,height,rise);
   }
-  const fields=['windFrom','windSpeed','windHeight','airRise'].map(id=>document.getElementById(id));
-  if(fields.some(e=>e.value.trim()===''||!e.checkValidity()))return null;
-  return driftModel(...fields.map(e=>Number(e.value)));
+  const direction=validNumber('windFrom'),speed=validNumber('windSpeed');
+  return direction===null||speed===null?null:driftModel(direction,speed,height,rise);
+}
+// Phase 5d: sensitivity range for constant positive vertical air speed.
+// The vector direction is independent of w in this stationary model; no 2D
+// statistical uncertainty can be inferred from these three scenarios.
+function sensitivityCases(modelForRise){
+  return [1,2,3].map(rise=>({rise,model:modelForRise(rise)}));
+}
+function windSampleRows(vectorAt){
+  return [500,1000,1500,2000].map(z=>{
+    const v=vectorAt(z);
+    if(!v||!Number.isFinite(v.u)||!Number.isFinite(v.v))return {z,speed:null,from:null};
+    const speed=Math.hypot(v.u,v.v)*3.6;
+    const from=speed>=.18?(Math.atan2(-v.u,-v.v)*180/Math.PI+360)%360:null;
+    return {z,speed,from};
+  });
+}
+function selectedWindSamples(){
+  if(document.getElementById('windMode').value==='profile'){
+    if(!loadedProfile||loadedProfile.validTime!==profileKey())return null;
+    return windSampleRows(z=>interpolateWind(loadedProfile.points,z));
+  }
+  const from=validNumber('windFrom'),speed=validNumber('windSpeed');
+  if(from===null||speed===null||!driftModel(from,speed,0,1))return null;
+  return windSampleRows(()=>windVector(speed/3.6,from));
+}
+function svgAdd(parent,tag,attrs,content){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attrs))node.setAttribute(name,String(value));
+  if(content!==undefined)node.textContent=String(content);
+  parent.append(node);return node;
+}
+function renderSpeedChart(samples){
+  const svg=document.getElementById('speedChart');svg.replaceChildren();
+  const max=Math.max(10,Math.ceil(Math.max(0,...samples.filter(s=>s.speed!==null).map(s=>s.speed))/10)*10);
+  const x=v=>52+v/max*224,y=z=>177-z/2000*150;
+  for(let i=0;i<=4;i++){
+    const v=i*max/4;
+    svgAdd(svg,'line',{x1:x(v),y1:27,x2:x(v),y2:177,stroke:'#52677d','stroke-opacity':.45});
+    svgAdd(svg,'text',{x:x(v),y:193,fill:'#b7c8da','font-size':10,'text-anchor':'middle'},Number(v.toFixed(1)));
+  }
+  for(const s of samples){
+    svgAdd(svg,'text',{x:45,y:y(s.z)+4,fill:'#cad9e8','font-size':10,'text-anchor':'end'},s.z);
+    if(s.speed===null){
+      svgAdd(svg,'text',{x:59,y:y(s.z)+4,fill:'#b7c8da','font-size':10},'geen data');continue;
+    }
+    svgAdd(svg,'line',{x1:52,y1:y(s.z),x2:x(s.speed),y2:y(s.z),stroke:'#8bbcff','stroke-width':9,'stroke-linecap':'round'});
+    svgAdd(svg,'circle',{cx:x(s.speed),cy:y(s.z),r:3,fill:'#e5edf7'});
+  }
+  svgAdd(svg,'text',{x:5,y:12,fill:'#cad9e8','font-size':10},'m AGL');
+  svgAdd(svg,'text',{x:165,y:207,fill:'#cad9e8','font-size':10,'text-anchor':'middle'},'km/h');
+}
+function renderDirectionChart(samples){
+  const svg=document.getElementById('directionChart');svg.replaceChildren();
+  samples.forEach((s,i)=>{
+    const x=48+i*94,y=65,r=28;
+    svgAdd(svg,'circle',{cx:x,cy:y,r,fill:'none',stroke:'#60778e'});
+    svgAdd(svg,'line',{x1:x-r,y1:y,x2:x+r,y2:y,stroke:'#52677d','stroke-opacity':.5});
+    svgAdd(svg,'line',{x1:x,y1:y-r,x2:x,y2:y+r,stroke:'#52677d','stroke-opacity':.5});
+    for(const [dx,dy,t] of [[0,-34,'N'],[35,3,'O'],[0,41,'Z'],[-35,3,'W']])
+      svgAdd(svg,'text',{x:x+dx,y:y+dy,fill:'#cad9e8','font-size':9,'text-anchor':'middle'},t);
+    if(s.from!==null){
+      const a=s.from*Math.PI/180,tx=x+Math.sin(a)*r,ty=y-Math.cos(a)*r;
+      svgAdd(svg,'line',{x1:x,y1:y,x2:tx,y2:ty,stroke:'#8bbcff','stroke-width':2.5});
+      svgAdd(svg,'path',{d:'M '+(tx-8*Math.sin(a-.45))+' '+(ty+8*Math.cos(a-.45))+' L '+tx+' '+ty+' L '+(tx-8*Math.sin(a+.45))+' '+(ty+8*Math.cos(a+.45)),fill:'none',stroke:'#8bbcff','stroke-width':2.5});
+    }
+    svgAdd(svg,'text',{x,y:119,fill:'#e5edf7','font-size':11,'text-anchor':'middle'},s.z+' m');
+    svgAdd(svg,'text',{x,y:133,fill:'#b7c8da','font-size':10,'text-anchor':'middle'},s.speed===null?'geen data':s.from===null?'stil':String(Math.round(s.from)%360).padStart(3,'0')+'°');
+    svgAdd(svg,'text',{x,y:147,fill:'#b7c8da','font-size':10,'text-anchor':'middle'},s.speed===null?'—':s.speed.toFixed(1)+' km/h');
+  });
+}
+function renderWindDiagnostics(cases){
+  const samples=selectedWindSamples(),graphs=document.getElementById('windGraphs');
+  const status=document.getElementById('windDiagnosticStatus'),table=document.getElementById('windSensitivity'),rows=document.getElementById('sensitivityRows');
+  graphs.hidden=!samples||!samples.some(s=>s.speed!==null);
+  if(!graphs.hidden){renderSpeedChart(samples);renderDirectionChart(samples);}
+  else{document.getElementById('speedChart').replaceChildren();document.getElementById('directionChart').replaceChildren();}
+  rows.replaceChildren();
+  table.hidden=!cases.some(c=>c.model);
+  for(const c of cases){
+    const tr=document.createElement('tr'),m=c.model;
+    for(const value of [String(c.rise),m?Math.round(m.seconds)+' s':'—',m?fmt(m.meters/1000)+' km':'—',m&&m.meters>=.01?String(Math.round(m.bearing)%360).padStart(3,'0')+'°':'—']){
+      const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }
+    rows.append(tr);
+  }
+  status.textContent=!samples?'Geen geldig windprofiel. Geen grafiek of bronbereik berekend.':(document.getElementById('windMode').value==='profile'?'DWD ICON-EU: geïnterpoleerde modelwind op vier hoogten.':'Handmatig scenario: identieke wind op alle hoogten.')+(table.hidden?' Gekozen waarnemingshoogte valt buiten de geldige invoer of profieldekking.':'');
 }
 function renderWind(){
   windLayer.clearLayers();
+  const cases=sensitivityCases(readWindModel);
+  renderWindDiagnostics(cases);
   const result=document.getElementById('windResult');
   if(!document.getElementById('windEnabled').checked){
     result.textContent='Uitgeschakeld. De kaart toont uitsluitend oorspronkelijke waarnemingen.';
     return;
   }
-  const model=readWindModel();
-  if(!model){result.textContent='Geen geldig windscenario. Controleer invoer, laad het profiel of kies een hoogte binnen de gedekte lagen. Geen bronpunten weergegeven.';return;}
-  result.textContent='Scenario: '+fmt(model.meters/1000)+' km netto terugprojectie · richting '+Math.round(model.bearing)%360+'° · '+Math.round(model.seconds)+' s opstijgtijd · '+visibleCells.length+' geselecteerde clusters.';
-  if(model.meters<.01){result.textContent+=' Geen netto verplaatsing.';return;}
-  for(const c of visibleCells){
-    const source=projectUpwind(c.lat,c.lon,model.bearing,model.meters);
-    L.polyline([[c.lat,c.lon],source],{color:'#8bbcff',weight:1.4,dashArray:'5 6',opacity:.8,interactive:false}).addTo(windLayer);
-    L.circleMarker(source,{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>'+fmt(model.meters/1000)+' km netto terugprojectie<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
+  const range=document.getElementById('windRange').checked;
+  if(range){
+    if(cases.some(c=>!c.model)){result.textContent='Geen geldig bronbereik. Controleer invoer of profieldekking.';return;}
+    const distances=cases.map(c=>c.model.meters);
+    result.textContent='Scenario 1–3 m/s: '+fmt(Math.min(...distances)/1000)+'–'+fmt(Math.max(...distances)/1000)+' km netto terugprojectie · '+visibleCells.length+' geselecteerde clusters. Geen betrouwbaarheidsinterval.';
+    if(Math.max(...distances)<.01){result.textContent+=' Geen netto verplaatsing.';return;}
+    for(const c of visibleCells){
+      const points=cases.map(x=>projectUpwind(c.lat,c.lon,x.model.bearing,x.model.meters));
+      L.polyline([[c.lat,c.lon],points[2]],{color:'#8bbcff',weight:1.3,dashArray:'4 6',opacity:.65,interactive:false}).addTo(windLayer);
+      L.polyline([points[2],points[0]],{color:'#8bbcff',weight:4,opacity:.75,interactive:false}).addTo(windLayer);
+      cases.forEach((x,i)=>{
+        L.circleMarker(points[i],{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>Verticale lucht '+x.rise+' m/s · '+fmt(x.model.meters/1000)+' km<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
+      });
+    }
+  }else{
+    const model=readWindModel();
+    if(!model){result.textContent='Geen geldig windscenario. Controleer invoer, laad het profiel of kies een hoogte binnen de gedekte lagen. Geen bronpunten weergegeven.';return;}
+    result.textContent='Scenario: '+fmt(model.meters/1000)+' km netto terugprojectie · richting '+Math.round(model.bearing)%360+'° · '+Math.round(model.seconds)+' s opstijgtijd · '+visibleCells.length+' geselecteerde clusters.';
+    if(model.meters<.01){result.textContent+=' Geen netto verplaatsing.';return;}
+    for(const c of visibleCells){
+      const source=projectUpwind(c.lat,c.lon,model.bearing,model.meters);
+      L.polyline([[c.lat,c.lon],source],{color:'#8bbcff',weight:1.4,dashArray:'5 6',opacity:.8,interactive:false}).addTo(windLayer);
+      L.circleMarker(source,{radius:5,color:'#8bbcff',weight:2,fill:false}).bindPopup('Cluster '+c.id+' · hypothetische bronpositie<br>'+fmt(model.meters/1000)+' km netto terugprojectie<br>Scenario, geen gemeten of gevalideerde bron.').addTo(windLayer);
+    }
   }
   markers.bringToFront();
 }
@@ -661,8 +803,8 @@ document.getElementById('profileHour').value=String(utcNow.getUTCHours()).padSta
 document.getElementById('windMode').addEventListener('change',updateWindMode);
 for(const id of ['profileDate','profileHour'])document.getElementById(id).addEventListener('change',()=>{clearProfile('Moment gewijzigd. Haal het nieuwe windprofiel op.');renderWind();});
 document.getElementById('loadProfile').addEventListener('click',loadProfile);
-for(const id of ['windEnabled','windFrom','windSpeed','windHeight','airRise']){
-  document.getElementById(id).addEventListener(id==='windEnabled'?'change':'input',renderWind);
+for(const id of ['windEnabled','windRange','windFrom','windSpeed','windHeight','airRise']){
+  document.getElementById(id).addEventListener(id==='windEnabled'||id==='windRange'?'change':'input',renderWind);
 }
 document.getElementById('windPanel').addEventListener('toggle',()=>map.invalidateSize());
 for(const p of presets) document.getElementById(p.id).addEventListener('click',()=>applyPreset(p.min));
