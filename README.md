@@ -1,6 +1,10 @@
-# Thermal Hotspot — openbare onderzoekskaart
+# Thermal Hotspot v5.0 Stable — openbare onderzoekskaart
 
 De website https://thermal-hotspot.rdevries.info/ toont de uitdrukkelijk namens GoZC vrijgegeven fase-4e-snapshot: 113 geaggregeerde klimcirkelclusters, 1.327 kaart-episodes, historische analyse van 9.419 IGC-bestanden (2024–2026). De kaart bevat uitsluitend numerieke clustercoördinaten, episodes, aantallen verschillende vluchten en dagen, gemiddelde stijgsnelheid en clusterdiameter. Geen individuele IGC-bestanden, routes, datums, registraties, piloot- of vluchtidentiteiten, toegangstokens of private analysecode.
+
+## v5.0 Stable — 3 december 2026
+
+Technisch geaccepteerde onderzoeksversie; [live acceptatietest (poging 2)](https://github.com/rdevries1965/thermal_hotspot_pages/actions/runs/47068050163/attempts/2) geslaagd. Zie [release notes](RELEASE_NOTES.md). De term Stable betreft uitsluitend de techniek, niet wetenschappelijke validatie of navigatie.
 
 ## Website
 

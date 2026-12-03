@@ -1,0 +1,30 @@
+name: Publish v5.0 Stable
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-v5.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm accepted frontend
+        run: |
+          test "$(git hash-object index.html)" = f5d4c1f28a2b0623f7283da27b74ae42bed6b555
+          test "$(cat CNAME)" = thermal-hotspot.rdevries.info
+      - name: Publish approved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v5.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v5.0 already exists; no modification"
+            exit 0
+          fi
+          gh release create v5.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Thermal Hotspot v5.0 Stable" --notes-file RELEASE_NOTES.md --latest
